@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IdeaGen – уведомления</title>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        #notifications { margin-top: 20px; border-top: 1px solid #ccc; padding-top: 10px; }
+        .idea { background: #f0f0f0; margin: 5px 0; padding: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>IdeaGen – демо уведомлений</h1>
+
+    <div id="login-form">
+        <h2>Вход</h2>
+        <input type="email" id="email" placeholder="Email" value="test@example.com">
+        <input type="password" id="password" placeholder="Пароль" value="123456">
+        <button id="login-btn">Войти</button>
+        <p id="login-message"></p>
+    </div>
+
+    <div id="main" style="display:none;">
+        <h2>Генерация идеи</h2>
+        <input type="text" id="topic" placeholder="Тема" size="50">
+        <button id="generate">Сгенерировать</button>
+    </div>
+
+    <div id="notifications">
+        <h3>Новые идеи:</h3>
+    </div>
+
+    <script>
+        let socket;
+
+        // Функция подключения сокета
+        function connectSocket() {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+
+            socket = io('http://localhost:3000', { // важно: порт 3000
+                auth: { token }
+            });
+
+            socket.on('connect', () => console.log('Socket connected'));
+            socket.on('ideaGenerated', (idea) => {
+                const div = document.getElementById('notifications');
+                div.innerHTML += `<div class="idea"><b>${idea.title}</b><br>${idea.description}</div>`;
+            });
+            socket.on('connect_error', (err) => console.error('Socket error:', err.message));
+        }
+
+        // Обработка логина
+        document.getElementById('login-btn').addEventListener('click', async (e) => {
+            e.preventDefault(); // на случай, если кнопка в форме
+            console.log('Кнопка входа нажата');
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch('http://localhost:3000/api/auth/login', { // полный URL
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                console.log('Статус ответа:', response.status);
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('token', data.token);
+                    document.getElementById('login-form').style.display = 'none';
+                    document.getElementById('main').style.display = 'block';
+                    connectSocket();
+                } else {
+                    document.getElementById('login-message').innerText = 'Ошибка: ' + data.error;
+                }
+            } catch (err) {
+                console.error('Ошибка сети:', err);
+                alert('Не удалось отправить запрос');
+            }
+        });
+
+        // Генерация идеи
+        document.getElementById('generate').addEventListener('click', async () => {
+            const topic = document.getElementById('topic').value;
+            if (!topic) return alert('Введите тему');
+            const token = localStorage.getItem('token');
+            if (!token) return alert('Сначала войдите');
+
+            try {
+                const response = await fetch('http://localhost:3000/api/ideas/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ topic })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    alert('Запрос отправлен');
+                } else {
+                    alert('Ошибка: ' + data.error);
+                }
+            } catch (err) {
+                console.error('Ошибка:', err);
+            }
+        });
+
+        // Если токен уже есть при загрузке
+        if (localStorage.getItem('token')) {
+            document.getElementById('login-form').style.display = 'none';
+            document.getElementById('main').style.display = 'block';
+            connectSocket();
+        }
+    </script>
+</body>
+</html>
