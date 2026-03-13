@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>IdeaGen – уведомления</title>
+    <title>Idea-Gen</title>
     <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <style>
         body { font-family: Arial; padding: 20px; }
@@ -10,7 +10,7 @@
     </style>
 </head>
 <body>
-    <h1>IdeaGen – демо уведомлений</h1>
+    <h1>Idea-Gen</h1>
 
     <div id="login-form">
         <h2>Вход</h2>
@@ -33,12 +33,11 @@
     <script>
         let socket;
 
-        // Функция подключения сокета
         function connectSocket() {
             const token = localStorage.getItem('token');
             if (!token) return;
 
-            socket = io('http://localhost:3000', { // важно: порт 3000
+            socket = io('http://localhost:3000', { 
                 auth: { token }
             });
 
@@ -50,16 +49,15 @@
             socket.on('connect_error', (err) => console.error('Socket error:', err.message));
         }
 
-        // Обработка логина
         document.getElementById('login-btn').addEventListener('click', async (e) => {
-            e.preventDefault(); // на случай, если кнопка в форме
+            e.preventDefault(); 
             console.log('Кнопка входа нажата');
 
             const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
 
             try {
-                const response = await fetch('http://localhost:3000/api/auth/login', { // полный URL
+                const response = await fetch('http://localhost:3000/api/auth/login', { 
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email, password })
@@ -82,7 +80,6 @@
             }
         });
 
-        // Генерация идеи
         document.getElementById('generate').addEventListener('click', async () => {
             const topic = document.getElementById('topic').value;
             if (!topic) return alert('Введите тему');
@@ -109,7 +106,6 @@
             }
         });
 
-        // Если токен уже есть при загрузке
         if (localStorage.getItem('token')) {
             document.getElementById('login-form').style.display = 'none';
             document.getElementById('main').style.display = 'block';
